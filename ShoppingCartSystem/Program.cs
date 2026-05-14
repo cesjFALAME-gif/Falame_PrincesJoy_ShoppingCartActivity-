@@ -1,259 +1,336 @@
 using System;
-using System.Net;
-class Product
-{
-    public int Id;
-    public string Name = "" ;
-    public string Category = "";
-    public double Price;
-    public int RemainingStock;
 
-    public void DisplayProduct()
-    {
-        Console.WriteLine($"{Id}. {Name} - ₱{Price} (Stock: {RemainingStock})");
-    }
-    public bool HasEnoughStock(int quantity)
-    {
-        return RemainingStock >= quantity;
-    }
-    public void DeductStock(int quantity)
-    {
-        RemainingStock -= quantity;
-    }
-      public void AddStock(int quantity)
-    {
-        RemainingStock += quantity;
-    }
-
-    public double GetItemTotal(int quantity)
-    {
-        return Price * quantity;
-    }
-}   
 class Program
 {
+    static Product[] products = new Product[100];
+    static int productCount = 7;
+
+    static int[] cartId = new int[10];
+    static int[] cartQty = new int[10];
+    static double[] cartTotal = new double[10];
+    static int cartCount = 0;
+
+    static string[] orderHistory = new string[100];
+    static int orderCount = 0;
+    static int receiptNo = 1;
+
     static void Main()
-    {   
+    {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Product[] products =
-        {
-            new Product { Id = 101, Name = "iphone", Category = "Electronics", Price = 10000, RemainingStock = 5},
-            new Product { Id = 102, Name = "samsung", Category = "Electronics", Price = 8000, RemainingStock = 20},
-            new Product { Id = 103, Name = "vivo", Category = "Electronics", Price = 4000, RemainingStock = 10},
 
-            new Product { Id = 201, Name = "smart watch", Category = "Accessories", Price = 2500, RemainingStock = 8},
-            new Product { Id = 202, Name = "smart glasses", Category = "Accessories", Price = 5000, RemainingStock = 6},
+        products[0] = new Product(101, "iPhone", "Apple", "Electronics", 10000, 5);
+        products[1] = new Product(102, "Samsung S24", "Samsung", "Electronics", 8000, 20);
+        products[2] = new Product(103, "Vivo Y27", "Vivo", "Electronics", 4000, 10);
+        products[3] = new Product(201, "Smart Watch", "Xiaomi", "Accessories", 2500, 8);
+        products[4] = new Product(202, "Smart Glasses", "RayBan", "Accessories", 5000, 6);
+        products[5] = new Product(301, "Tesla", "Tesla", "Smart Cars", 2500000, 2);
+        products[6] = new Product(302, "BYD", "BYD", "Smart Cars", 1800000, 3);
 
-            new Product { Id = 301, Name = "tesla", Category = "Smart Cars", Price = 2500000, RemainingStock = 2},
-            new Product { Id = 302, Name = "byd", Category = "Smart Cars", Price = 1800000, RemainingStock = 3}
-        };
-        int[] cartId = new int[10];
-        int[] cartQty = new int[10];
-        double[] cartTotal = new double[10];
-        int cartCount = 0;
-        string[] orderHistory = new string[100];
-        int orderCount = 0;
-        int receiptNo = 1;
         bool running = true;
- 
-        
 
         while (running)
         {
             Console.WriteLine("\n=== SHOPPING CART SYSTEM ===");
-            Console.WriteLine("1. View Products\n2. Search Product\n3. Filter Category\n4. Add to Cart\n5. View Cart\n6. Remove Item\n7. Update Quantity\n8. Clear Cart\n9. Checkout\n10. Order History\n11. Exit");
-            Console.Write("\nEnter choice: ");
+            Console.WriteLine("1. View Products");
+            Console.WriteLine("2. Search Product");
+            Console.WriteLine("3. Filter Category");
+            Console.WriteLine("4. Add to Cart");
+            Console.WriteLine("5. View Cart");
+            Console.WriteLine("6. Remove Item");
+            Console.WriteLine("7. Update Quantity");
+            Console.WriteLine("8. Clear Cart");
+            Console.WriteLine("9. Checkout");
+            Console.WriteLine("10. Order History");
+            Console.WriteLine("11. Exit");
+            Console.WriteLine("12. Add Product");
+            Console.WriteLine("13. Delete Product");
 
-            if (!int.TryParse(Console.ReadLine(), out int choice))
-            {
-                Console.WriteLine("Invalid input.");
-                continue;
-            }
+            int choice = ReadInt("Enter choice: ");
 
             switch (choice)
             {
                 case 1:
-                    Console.WriteLine("\n=== PRODUCTS ===");
-                    foreach (var p in products) p.DisplayProduct();
+                    for (int i = 0; i < productCount; i++)
+                        products[i].DisplayProduct();
                     break;
 
-                case 2: 
-                    Console.Write("\nEnter product name: ");
-                    string keyword = Console.ReadLine().ToLower();
-                    bool foundSearch = false;
-                    foreach (var p in products)
+                case 2:
+                    Console.Write("Keyword: ");
+                    string keyword = (Console.ReadLine() ?? "").ToLower();
+
+                    bool found = false;
+
+                    for (int i = 0; i < productCount; i++)
                     {
-                        if (p.Name.ToLower().Contains(keyword))
+                        if (products[i].Name.ToLower().Contains(keyword))
                         {
-                            p.DisplayProduct();
-                            foundSearch = true;
+                            products[i].DisplayProduct();
+                            found = true;
                         }
                     }
-                    if (!foundSearch) Console.WriteLine("No product found.");
+
+                    if (!found)
+                        Console.WriteLine("No product found.");
                     break;
 
-                case 3: 
-                    Console.WriteLine("\n1. Electronics\n2. Accessories\n3. Smart Cars");
-                    Console.Write("Select category: ");
-                    if (int.TryParse(Console.ReadLine(), out int cat))
+                case 3:
+                    int cat = ReadInt("1 Electronics | 2 Accessories | 3 Smart Cars: ");
+
+                    string selectedCat =
+                        cat == 1 ? "Electronics" :
+                        cat == 2 ? "Accessories" :
+                        cat == 3 ? "Smart Cars" : "";
+
+                    for (int i = 0; i < productCount; i++)
+                        if (products[i].Category == selectedCat)
+                            products[i].DisplayProduct();
+                    break;
+
+                case 4:
+                {
+                    int id = ReadInt("Enter ID: ");
+                    Product? selected = FindProduct(id);
+
+                    if (selected == null)
                     {
-                        string selectedCat = cat == 1 ? "Electronics" : cat == 2 ? "Accessories" : cat == 3 ? "Smart Cars" : "";
-                        if (selectedCat != "")
-                        {
-                            Console.WriteLine($"\n=== {selectedCat.ToUpper()} ===");
-                            foreach (var p in products) if (p.Category == selectedCat) p.DisplayProduct();
-                        }
-                        else Console.WriteLine("Invalid category.");
+                        Console.WriteLine("Not found.");
+                        break;
                     }
-                    break;
 
-                case 4: 
-                    Console.Write("\nEnter ID: ");
-                    if (!int.TryParse(Console.ReadLine(), out int id)) break;
-                    Product selected = Array.Find(products, p => p.Id == id);
-                    if (selected == null) { Console.WriteLine("Not found."); break; }
+                    int qty = ReadInt("Quantity: ");
 
-                    Console.Write("Quantity: ");
-                    if (!int.TryParse(Console.ReadLine(), out int qty) || qty <= 0) break;
-                    if (!selected.HasEnoughStock(qty)) { Console.WriteLine("Not enough stock."); break; }
+                    if (!selected.HasEnoughStock(qty))
+                    {
+                        Console.WriteLine("Not enough stock.");
+                        break;
+                    }
 
                     bool added = false;
+
                     for (int i = 0; i < cartCount; i++)
                     {
-                        if (cartId[i] == selected.Id)
+                        if (cartId[i] == id)
                         {
                             cartQty[i] += qty;
                             cartTotal[i] = selected.GetItemTotal(cartQty[i]);
                             added = true;
                         }
                     }
-                    if (!added && cartCount < 10)
+
+                    if (!added && cartCount < cartId.Length)
                     {
-                        cartId[cartCount] = selected.Id;
+                        cartId[cartCount] = id;
                         cartQty[cartCount] = qty;
                         cartTotal[cartCount] = selected.GetItemTotal(qty);
                         cartCount++;
                     }
-                    selected.DeductStock(qty);
-                    Console.WriteLine("Added to cart!");
-                    break;
 
-                case 5: // View Cart
-                    Console.WriteLine("\n=== CART ===");
+                    selected.DeductStock(qty);
+                    Console.WriteLine("Added!");
+                    break;
+                }
+
+                case 5:
+                {
                     double total = 0;
+
                     for (int i = 0; i < cartCount; i++)
                     {
-                        var p = Array.Find(products, prod => prod.Id == cartId[i]);
+                        Product? p = FindProduct(cartId[i]);
+                        if (p == null) continue;
+
                         Console.WriteLine($"{p.Name} x{cartQty[i]} = ₱{cartTotal[i]}");
                         total += cartTotal[i];
                     }
+
                     Console.WriteLine($"Total: ₱{total}");
                     break;
+                }
 
-                case 6: 
-                    Console.Write("Enter ID to remove: ");
-                    if (int.TryParse(Console.ReadLine(), out int rid))
-                    {
-                        for (int i = 0; i < cartCount; i++)
-                        {
-                            if (cartId[i] == rid)
-                            {
-                                var p = Array.Find(products, prod => prod.Id == rid);
-                                p.AddStock(cartQty[i]); 
-                                for (int j = i; j < cartCount - 1; j++)
-                                {
-                                    cartId[j] = cartId[j + 1];
-                                    cartQty[j] = cartQty[j + 1];
-                                    cartTotal[j] = cartTotal[j + 1];
-                                }
-                                cartCount--;
-                                Console.WriteLine("Removed.");
-                                break;
-                            }
-                        }
-                    }
-                    break;
+                case 6:
+                {
+                    int rid = ReadInt("Enter ID: ");
 
-                case 7: 
-                    Console.Write("Enter ID: ");
-                    if (int.TryParse(Console.ReadLine(), out int uid))
-                    {
-                        Console.Write("New qty: ");
-                        if (int.TryParse(Console.ReadLine(), out int newQty))
-                        {
-                            for (int i = 0; i < cartCount; i++)
-                            {
-                                if (cartId[i] == uid)
-                                {
-                                    var p = Array.Find(products, prod => prod.Id == uid);
-                                    p.AddStock(cartQty[i]); 
-                                    if (p.HasEnoughStock(newQty))
-                                    {
-                                        p.DeductStock(newQty);
-                                        cartQty[i] = newQty;
-                                        cartTotal[i] = p.GetItemTotal(newQty);
-                                        Console.WriteLine("Updated.");
-                                    }
-                                    else 
-                                    { 
-                                        p.DeductStock(cartQty[i]); 
-                                        Console.WriteLine("Insufficient stock."); 
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    break;
-
-                case 8: 
                     for (int i = 0; i < cartCount; i++)
                     {
-                        var p = Array.Find(products, prod => prod.Id == cartId[i]);
-                        p.AddStock(cartQty[i]);
+                        if (cartId[i] == rid)
+                        {
+                            Product? p = FindProduct(rid);
+                            if (p != null)
+                                p.AddStock(cartQty[i]);
+
+                            for (int j = i; j < cartCount - 1; j++)
+                            {
+                                cartId[j] = cartId[j + 1];
+                                cartQty[j] = cartQty[j + 1];
+                                cartTotal[j] = cartTotal[j + 1];
+                            }
+
+                            cartCount--;
+                            Console.WriteLine("Removed.");
+                            break;
+                        }
                     }
+                    break;
+                }
+
+                case 7:
+                {
+                    int uid = ReadInt("Enter ID: ");
+                    int newQty = ReadInt("New qty: ");
+
+                    for (int i = 0; i < cartCount; i++)
+                    {
+                        if (cartId[i] == uid)
+                        {
+                            Product? p = FindProduct(uid);
+                            if (p == null) break;
+
+                            p.AddStock(cartQty[i]);
+
+                            if (p.HasEnoughStock(newQty))
+                            {
+                                p.DeductStock(newQty);
+                                cartQty[i] = newQty;
+                                cartTotal[i] = p.GetItemTotal(newQty);
+                                Console.WriteLine("Updated.");
+                            }
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case 8:
+                    for (int i = 0; i < cartCount; i++)
+                    {
+                        Product? p = FindProduct(cartId[i]);
+                        if (p != null)
+                            p.AddStock(cartQty[i]);
+                    }
+
                     cartCount = 0;
                     Console.WriteLine("Cart cleared.");
                     break;
 
-                case 9: 
-                    if (cartCount == 0) { Console.WriteLine("Cart is empty."); break; }
+                case 9:
+                {
                     double grand = 0;
-                    for (int i = 0; i < cartCount; i++) grand += cartTotal[i];
-                    double disc = (grand >= 5000) ? grand * 0.10 : 0;
-                    double fin = grand - disc;
 
-                    Console.WriteLine("\n=== RECEIPT ===");
-                    Console.WriteLine($"Receipt No: {receiptNo:D4} | Date: {DateTime.Now}");
-                    Console.WriteLine($"Final Amount: ₱{fin}");
+                    Console.WriteLine($"\nReceipt #{receiptNo:D4}");
 
-                    double pay = 0;
-                    while (pay < fin)
+                    for (int i = 0; i < cartCount; i++)
                     {
-                        Console.Write("Payment: ");
-                        if (double.TryParse(Console.ReadLine(), out pay) && pay >= fin) break;
-                        Console.WriteLine("Insufficient payment.");
+                        Product? p = FindProduct(cartId[i]);
+                        if (p == null) continue;
+
+                        double line = p.Price * cartQty[i];
+                        Console.WriteLine($"{p.Name} x{cartQty[i]} = ₱{line}");
+                        grand += line;
                     }
-                    Console.WriteLine($"Change: ₱{pay - fin}");
-                    
-                    orderHistory[orderCount++] = $"Receipt #{receiptNo:D4} - ₱{fin}";
+
+                    double discount = (grand >= 5000) ? grand * 0.10 : 0;
+                    double final = grand - discount;
+
+                    Console.WriteLine($"\nSubtotal: ₱{grand}");
+                    Console.WriteLine($"Discount: ₱{discount}");
+                    Console.WriteLine($"Final: ₱{final}");
+
+                    orderHistory[orderCount++] =
+                        $"Receipt #{receiptNo:D4} - ₱{final}";
+
                     receiptNo++;
-                    Console.WriteLine("\nLOW STOCK ALERT:");
-                    foreach (var p in products) 
-                        if (p.RemainingStock <= 5) Console.WriteLine($"{p.Name}: {p.RemainingStock} left");
-                    
                     cartCount = 0;
                     break;
+                }
 
-                case 10: 
-                    Console.WriteLine("\n=== ORDER HISTORY ===");
-                    for (int i = 0; i < orderCount; i++) Console.WriteLine(orderHistory[i]);
+                case 10:
+                    for (int i = 0; i < orderCount; i++)
+                        Console.WriteLine(orderHistory[i]);
                     break;
 
                 case 11:
                     running = false;
                     break;
+
+                case 12:
+                    if (productCount >= products.Length)
+                    {
+                        Console.WriteLine("Full list.");
+                        break;
+                    }
+
+                    int nid = ReadInt("ID: ");
+                    string name = ReadString("Name: ");
+                    string brand = ReadString("Brand: ");
+                    string catg = ReadString("Category: ");
+                    double price = ReadDouble("Price: ");
+                    int stock = ReadInt("Stock: ");
+
+                    products[productCount] = new Product(nid, name, brand, catg, price, stock);
+                    productCount++;
+
+                    Console.WriteLine("Product added!");
+                    break;
+
+                case 13:
+                    int did = ReadInt("Delete ID: ");
+                    int index = -1;
+
+                    for (int i = 0; i < productCount; i++)
+                        if (products[i].Id == did)
+                            index = i;
+
+                    if (index == -1)
+                    {
+                        Console.WriteLine("Not found.");
+                        break;
+                    }
+
+                    for (int i = index; i < productCount - 1; i++)
+                        products[i] = products[i + 1];
+
+                    productCount--;
+                    Console.WriteLine("Deleted.");
+                    break;
             }
         }
     }
+
+    static Product? FindProduct(int id)
+    {
+        for (int i = 0; i < productCount; i++)
+            if (products[i].Id == id)
+                return products[i];
+
+        return null;
+    }
+
+    static int ReadInt(string msg)
+    {
+        Console.Write(msg);
+
+        int val;
+        while (!int.TryParse(Console.ReadLine(), out val))
+            Console.Write("Invalid. Try again: ");
+
+        return val;
+    }
+
+    static double ReadDouble(string msg)
+    {
+        Console.Write(msg);
+
+        double val;
+        while (!double.TryParse(Console.ReadLine(), out val))
+            Console.Write("Invalid. Try again: ");
+
+        return val;
+    }
+
+    static string ReadString(string msg)
+    {
+        Console.Write(msg);
+        return Console.ReadLine() ?? "";
+    }
 }
-// Final Part 2 updates completed
